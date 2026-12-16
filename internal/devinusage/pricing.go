@@ -22,19 +22,33 @@ type ModelPrice struct {
 // different rates, credits, or internal routing. Use `devinusage pricing init` to
 // generate a JSON file you can edit, then pass it with `--pricing`.
 //
-// Verified against public pricing pages as of 2026-07-04:
+// Anthropic prices re-verified against the official pricing page on 2026-12-16.
+// Other providers were verified as of 2026-07-04 unless noted otherwise:
 //   - Anthropic Claude: https://platform.claude.com/docs/en/about-claude/pricing
 //   - Moonshot Kimi: https://api.moonshot.ai, https://developer.puter.com/tutorials/kimi-api-pricing
 //   - Zhipu GLM / Z.ai: https://docs.z.ai, https://tokencost.app/models/glm-5-2
 //   - OpenAI GPT / o-series: https://developers.openai.com/api/docs/models
 //   - Devin adaptive: https://docs.devin.ai/cli/adaptive
 var defaultPricing = map[string]ModelPrice{
-	// Anthropic Claude (source: platform.claude.com/docs, 2026-07)
-	// Opus 4.7/4.6: $5/$25; cache read 10% of input; 5m cache write 1.25x input.
+	// Anthropic Claude (source: platform.claude.com/docs, 2026-12-16)
+	// CacheCreation is the 5m cache write rate (1.25x input).
+	// Opus 5.5 / Sonnet 5.5: cache read is 0.05x input.
+	// Fable 5.2: cache read is 0.025x input.
+	// Haiku 5.5: prompts <=100k tokens; >100k prompts cost 5x (not modeled here).
+	"claude-fable-5-2":       {Input: 8.00, Output: 40.00, CacheRead: 0.20, CacheCreation: 10.00},
+	"claude-opus-5-5":        {Input: 4.00, Output: 20.00, CacheRead: 0.20, CacheCreation: 5.00},
+	"claude-opus-5":          {Input: 5.00, Output: 25.00, CacheRead: 0.50, CacheCreation: 6.25},
+	"claude-opus-4-8":        {Input: 5.00, Output: 25.00, CacheRead: 0.50, CacheCreation: 6.25},
 	"claude-opus-4-7":        {Input: 5.00, Output: 25.00, CacheRead: 0.50, CacheCreation: 6.25},
 	"claude-opus-4-7-low":    {Input: 5.00, Output: 25.00, CacheRead: 0.50, CacheCreation: 6.25},
 	"claude-opus-4-7-medium": {Input: 5.00, Output: 25.00, CacheRead: 0.50, CacheCreation: 6.25},
+	"claude-opus-4-6":        {Input: 5.00, Output: 25.00, CacheRead: 0.50, CacheCreation: 6.25},
+	"claude-opus-4-5":        {Input: 5.00, Output: 25.00, CacheRead: 0.50, CacheCreation: 6.25},
+	"claude-sonnet-5-5":      {Input: 2.00, Output: 10.00, CacheRead: 0.10, CacheCreation: 2.50},
+	"claude-sonnet-5":        {Input: 2.00, Output: 10.00, CacheRead: 0.20, CacheCreation: 2.50},
 	"claude-sonnet-4-6":      {Input: 3.00, Output: 15.00, CacheRead: 0.30, CacheCreation: 3.75},
+	"claude-haiku-5-5":       {Input: 0.10, Output: 0.50, CacheRead: 0.01, CacheCreation: 0.125},
+	"claude-haiku-4-5":       {Input: 1.00, Output: 5.00, CacheRead: 0.10, CacheCreation: 1.25},
 
 	// Moonshot Kimi (source: platform.kimi.ai, 2026-07)
 	"kimi-k2-5": {Input: 0.60, Output: 3.00, CacheRead: 0.10, CacheCreation: 0.60},
@@ -49,12 +63,12 @@ var defaultPricing = map[string]ModelPrice{
 	"model_google_gemini_3_0_flash_low": {Input: 0.25, Output: 1.50, CacheRead: 0.03, CacheCreation: 0.25},
 
 	// OpenAI GPT / o-series (source: developers.openai.com, 2026-07)
-	"gpt-4o":           {Input: 2.50, Output: 10.00, CacheRead: 1.25, CacheCreation: 2.50},
-	"gpt-4o-mini":      {Input: 0.15, Output: 0.60, CacheRead: 0.075, CacheCreation: 0.15},
-	"gpt-5.2":          {Input: 1.75, Output: 14.00, CacheRead: 0.175, CacheCreation: 1.75},
+	"gpt-4o":            {Input: 2.50, Output: 10.00, CacheRead: 1.25, CacheCreation: 2.50},
+	"gpt-4o-mini":       {Input: 0.15, Output: 0.60, CacheRead: 0.075, CacheCreation: 0.15},
+	"gpt-5.2":           {Input: 1.75, Output: 14.00, CacheRead: 0.175, CacheCreation: 1.75},
 	"model_gpt_5_2_low": {Input: 1.75, Output: 14.00, CacheRead: 0.175, CacheCreation: 1.75},
-	"o3":               {Input: 2.00, Output: 8.00, CacheRead: 0.50, CacheCreation: 2.00},
-	"o4-mini":          {Input: 1.10, Output: 4.40, CacheRead: 0.275, CacheCreation: 1.10},
+	"o3":                {Input: 2.00, Output: 8.00, CacheRead: 0.50, CacheCreation: 2.00},
+	"o4-mini":           {Input: 1.10, Output: 4.40, CacheRead: 0.275, CacheCreation: 1.10},
 
 	// Devin CLI / Cognition internal models (source: docs.devin.ai/cli/adaptive, 2026-07)
 	//
@@ -76,6 +90,16 @@ var defaultPricing = map[string]ModelPrice{
 	"swe-check":          {Input: 0.50, Output: 2.00, CacheRead: 0.10, CacheCreation: 0.50},
 	"swe-1-7":            {Input: 0.95, Output: 4.00, CacheRead: 0.19, CacheCreation: 0.95},
 	"swe-1-7-lightning":  {Input: 2.50, Output: 12.50, CacheRead: 1.00, CacheCreation: 0.00},
+
+	// SWE-2 family (2026-12). docs.devin.ai could not be fetched directly; these
+	// rates come from secondary reports of the Devin models page and should be
+	// re-checked in the Devin model selector. Cache rates are a 0.1x-input proxy.
+	//   - SWE-2: $0.50/$2.50 promotional rate through 2026-12-31 ($3/$15 list after).
+	//   - SWE-2.1: $0.50/$2.50 interim rate after the free period ended 2026-12-08.
+	//   - SWE-2 Flash: $0.10/$0.50 after the free period ended 2026-12-04.
+	"swe-2":       {Input: 0.50, Output: 2.50, CacheRead: 0.05, CacheCreation: 0.50},
+	"swe-2-1":     {Input: 0.50, Output: 2.50, CacheRead: 0.05, CacheCreation: 0.50},
+	"swe-2-flash": {Input: 0.10, Output: 0.50, CacheRead: 0.01, CacheCreation: 0.10},
 }
 
 func normalizeModelName(model string) string {
@@ -87,13 +111,27 @@ func priceForModel(prices map[string]ModelPrice, model string) ModelPrice {
 	if p, ok := prices[normalized]; ok {
 		return p
 	}
-	// Prefix match for variants like claude-opus-4-7-low.
+	// Prefix match for variants like claude-opus-4-7-low. Prefer the longest
+	// matching key so that e.g. claude-opus-5-5-low resolves to claude-opus-5-5
+	// rather than claude-opus-5, independent of map iteration order.
+	best, bestLen := ModelPrice{}, -1
 	for key, p := range prices {
-		if strings.HasPrefix(normalized, key) || strings.HasPrefix(key, normalized) {
-			return p
+		if strings.HasPrefix(normalized, key) && len(key) > bestLen {
+			best, bestLen = p, len(key)
 		}
 	}
-	return ModelPrice{}
+	if bestLen >= 0 {
+		return best
+	}
+	// Fallback: the model name is a prefix of a key. Pick the shortest such key
+	// (ties broken alphabetically) for deterministic results.
+	bestKey := ""
+	for key, p := range prices {
+		if strings.HasPrefix(key, normalized) && (bestKey == "" || len(key) < len(bestKey) || (len(key) == len(bestKey) && key < bestKey)) {
+			best, bestKey = p, key
+		}
+	}
+	return best
 }
 
 func EstimateCostWithPrice(price ModelPrice, input, output, cacheRead, cacheCreation int64) float64 {
@@ -169,7 +207,7 @@ func DumpDefaultPricing() string {
 		CacheCreation float64 `json:"cache_creation"`
 	}
 	data := map[string]interface{}{
-		"_note":            "Prices are per 1 million tokens. Adjust to match your actual Devin CLI / model provider pricing.",
+		"_note":           "Prices are per 1 million tokens. Adjust to match your actual Devin CLI / model provider pricing.",
 		"_unknown_models": "Models not listed below are priced at $0 and marked as 'unknown' in reports.",
 	}
 	for name, price := range defaultPricing {
